@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITSM Interactive Reviewer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topic-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .topic-title {
+            color: #667eea;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .topic-progress {
+            margin-top: 15px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .quiz-container {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .quiz-info {
+            display: flex;
+            gap: 20px;
+        }
+
+        .info-badge {
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .question-card {
+            margin-bottom: 30px;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .question-number {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .question-type {
+            background: #764ba2;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .option.correct {
+            border-color: #4caf50;
+            background: #4caf50;
+            color: white;
+        }
+
+        .option.wrong {
+            border-color: #f44336;
+            background: #f44336;
+            color: white;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+        }
+
+        .rationale {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .rationale.show {
+            display: block;
+        }
+
+        .rationale-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .rationale-text {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .results-container {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .score-display {
+            font-size: 72px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .chart-container {
+            margin: 30px 0;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #e0e0e0;
+            color: #666;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .back-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .review-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+
+        .review-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .review-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .review-question {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .review-answer {
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .review-correct {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .review-wrong {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .topics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .quiz-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 ITSM Interactive Reviewer</h1>
+            <p class="subtitle">Master IT Service Management - Topics 1-6</p>
+        </header>
+
+        <div id="mainView">
+            <div class="dashboard">
+                <div class="stat-card">
+                    <div class="stat-label">Topics Completed</div>
+                    <div class="stat-value" id="topicsCompleted">0/6</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Questions Answered</div>
+                    <div class="stat-value" id="totalAnswered">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Average Score</div>
+                    <div class="stat-value" id="avgScore">0%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Overall Progress</div>
+                    <div class="stat-value" id="overallProgress">0%</div>
+                </div>
+            </div>
+
+            <div class="topics-grid" id="topicsGrid"></div>
+        </div>
+
+        <div class="quiz-container" id="quizView">
+            <button class="back-btn" onclick="showMainView()">← Back to Topics</button>
+            <div class="quiz-header">
+                <h2 id="quizTitle"></h2>
+                <div class="quiz-info">
+                    <span class="info-badge" id="questionCounter">Question 1/20</span>
+                    <span class="info-badge" id="timeElapsed">Time: 0:00</span>
+                </div>
+            </div>
+            <div id="questionsContainer"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="submitQuiz()" id="submitBtn">Submit Quiz</button>
+                <button class="btn btn-secondary" onclick="showMainView()">Cancel</button>
+            </div>
+        </div>
+
+        <div class="results-container" id="resultsView">
+            <button class="back-btn" onclick="showMainView()">← Back to Topics</button>
+            <div class="results-header">
+                <h2>Quiz Results</h2>
+                <div class="score-display" id="finalScore">0%</div>
+                <p id="scoreMessage"></p>
+            </div>
+            <div class="results-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Knowledge Questions</div>
+                    <div class="stat-value" id="knowledgeScore">0/5</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Understanding Questions</div>
+                    <div class="stat-value" id="understandingScore">0/10</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Situational Questions</div>
+                    <div class="stat-value" id="situationalScore">0/5</div>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="resultsChart"></canvas>
+            </div>
+            <div id="reviewSection" class="review-section"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="retakeQuiz()">Retake Quiz</button>
+                <button class="btn btn-secondary" onclick="showMainView()">Back to Topics</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = {
+            topic1: {
+                title: "Topic 1: Introduction to ITSM",
+                questions: [
+                    // Knowledge Questions (5)
+                    {
+                        type: "knowledge",
+                        question: "Which of the following is NOT one of the IHIP characteristics of services?",
+                        options: [
+                            "Intangibility - services cannot be physically touched",
+                            "Heterogeneity - services vary with each delivery",
+                            "Interoperability - systems work together seamlessly",
+                            "Perishability - services cannot be stored for later"
+                        ],
+                        correct: 2,
+                        rationale: "The IHIP characteristics are Intangibility, Heterogeneity, Inseparability, and Perishability. Interoperability is a technical concept related to system integration, not a fundamental service characteristic."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "What does ITSM primarily focus on?",
+                        options: [
+                            "Managing hardware inventory and equipment procurement",
+                            "Structuring IT services to deliver business value",
+                            "Developing software applications for end users",
+                            "Maintaining network infrastructure and servers"
+                        ],
+                        correct: 1,
+                        rationale: "ITSM (IT Service Management) is the structured management of IT services to deliver business value. While it may involve hardware, software, and networks, its primary focus is on service delivery aligned with business needs."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "When was ITIL 4 officially released?",
+                        options: [
+                            "2011 as part of the v3 update cycle",
+                            "2015 during the digital transformation era",
+                            "2019 with principles-based approach",
+                            "2020 in response to cloud adoption"
+                        ],
+                        correct: 2,
+                        rationale: "ITIL 4 was released in 2019, introducing a principles-based, practices-focused approach that modernized the framework for contemporary IT service management."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "Which IHIP characteristic describes simultaneous production and consumption?",
+                        options: [
+                            "Intangibility - cannot be touched before purchase",
+                            "Heterogeneity - varies across different instances",
+                            "Inseparability - produced and consumed together",
+                            "Perishability - expires if not used immediately"
+                        ],
+                        correct: 2,
+                        rationale: "Inseparability means services are produced and consumed simultaneously. Unlike physical goods, services often require the provider and customer to interact at the same time."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "How many volumes comprised the original ITIL v1 framework?",
+                        options: [
+                            "5 comprehensive volumes covering all processes",
+                            "9 books organized by service lifecycle stages",
+                            "30+ volumes spanning various IT topics",
+                            "15 manuals focused on different industries"
+                        ],
+                        correct: 2,
+                        rationale: "ITIL v1, introduced in the 1980s, originally had 30+ volumes. This was later consolidated to 9 books in v2 (2000) and further simplified in subsequent versions."
+                    },
+                    // Understanding Questions (10)
+                    {
+                        type: "understanding",
+                        question: "What distinguishes a Service Desk from a traditional Helpdesk?",
+                        options: [
+                            "Service Desk costs less to implement initially",
+                            "Service Desk is proactive and business-focused",
+                            "Helpdesk handles more technical complexities",
+                            "Service Desk only works for large enterprises"
+                        ],
+                        correct: 1,
+                        rationale: "A Service Desk is proactive and business-focused, preventing future issues and aligning with organizational goals. A Helpdesk is reactive, primarily responding to user issues as they occur without broader strategic alignment."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does modern ICT address IHIP limitations?",
+                        options: [
+                            "By converting services into tangible products",
+                            "Through automation and standardized digital delivery",
+                            "By eliminating all human-to-human interaction",
+                            "Through increased manual quality control"
+                        ],
+                        correct: 1,
+                        rationale: "Modern ICT reduces IHIP limitations through automation and digital services, which enable standardization (reducing heterogeneity), digital storage (addressing perishability), and consistent delivery at scale."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which ITSM benefit most directly impacts organizational revenue?",
+                        options: [
+                            "Faster incident resolution across departments",
+                            "Better alignment between IT and business",
+                            "Improved customer satisfaction and retention",
+                            "Stronger regulatory compliance measures"
+                        ],
+                        correct: 2,
+                        rationale: "Improved customer satisfaction directly impacts revenue through increased retention, loyalty, and positive word-of-mouth. While other benefits are important, customer satisfaction has the most direct connection to revenue generation."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does 'Perishability' mean for IT services?",
+                        options: [
+                            "Services deteriorate in quality over time",
+                            "Services cannot be inventoried for later use",
+                            "Services have regulatory expiration dates",
+                            "Services become obsolete with new technology"
+                        ],
+                        correct: 1,
+                        rationale: "Perishability means services cannot be stored for later use. Unlike physical products, unused service capacity (like an empty support desk hour) is lost forever and cannot be inventoried or resold."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why did ITIL evolve from v1 through to v4?",
+                        options: [
+                            "To increase certification program revenues",
+                            "To simplify and modernize for current practices",
+                            "To expand into more specialized industries",
+                            "To comply with new international regulations"
+                        ],
+                        correct: 1,
+                        rationale: "ITIL evolved to simplify the framework and modernize it for current IT practices. Each version consolidated and updated guidance to match evolving technology landscapes and business needs."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does 'Intangibility' affect service delivery?",
+                        options: [
+                            "It prevents services from being sold online",
+                            "It requires alternative methods to demonstrate value",
+                            "It only impacts pricing strategies and models",
+                            "It eliminates the need for service contracts"
+                        ],
+                        correct: 1,
+                        rationale: "Intangibility requires different approaches to demonstrate value compared to physical products. Since customers can't see or touch services before purchase, organizations must use testimonials, SLAs, and demonstrations to convey value."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is 'Heterogeneity' a challenge in IT services?",
+                        options: [
+                            "It dramatically increases operational costs",
+                            "It complicates standardization and consistency",
+                            "It prevents any form of service automation",
+                            "It only affects small startup companies"
+                        ],
+                        correct: 1,
+                        rationale: "Heterogeneity makes standardization and consistent quality difficult because services vary with each delivery (different technicians, customers, circumstances). This variability is a core challenge in service management."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is the relationship between ITSM and business value?",
+                        options: [
+                            "ITSM primarily focuses on cost reduction",
+                            "ITSM aligns IT services with organizational goals",
+                            "ITSM has minimal connection to business outcomes",
+                            "ITSM only addresses technical infrastructure"
+                        ],
+                        correct: 1,
+                        rationale: "ITSM delivers business value by aligning IT services with organizational goals. It's not just about technology—it's about ensuring IT initiatives support strategic business objectives and deliver measurable ROI."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does better business alignment benefit organizations?",
+                        options: [
+                            "It improves IT department efficiency exclusively",
+                            "It ensures IT initiatives support strategic objectives",
+                            "It reduces the overall need for IT staffing",
+                            "It eliminates all technical debt immediately"
+                        ],
+                        correct: 1,
+                        rationale: "Better business alignment ensures IT initiatives support strategic business objectives and deliver ROI. This means IT investments directly contribute to organizational success rather than being disconnected from business goals."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is ITIL a 'best-practice framework' not a rigid standard?",
+                        options: [
+                            "It lacks any legally binding requirements",
+                            "It provides flexible guidance for adaptation",
+                            "It's considered outdated by modern standards",
+                            "It's designed only for large enterprises"
+                        ],
+                        correct: 1,
+                        rationale: "ITIL provides flexible guidance that organizations can adapt to their specific needs, context, and culture. Unlike rigid standards with strict compliance requirements, ITIL offers proven practices that can be tailored."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "A company notices customer complaints vary significantly each time they receive IT support. Which IHIP characteristic is causing this issue?",
+                        options: [
+                            "Intangibility - customers can't see the service",
+                            "Heterogeneity - service quality varies by delivery",
+                            "Inseparability - service happens during interaction",
+                            "Perishability - service capacity is being wasted"
+                        ],
+                        correct: 1,
+                        rationale: "Heterogeneity causes service quality to vary with each delivery (different technicians, situations, or approaches). The inconsistency described indicates variability in service delivery quality."
+                    },
+                    {
+                        type: "situational",
+                        question: "Your organization wants to prevent IT issues before they impact users. Which approach should you implement?",
+                        options: [
+                            "Traditional helpdesk with 24/7 availability",
+                            "Proactive Service Desk with monitoring",
+                            "Call center with trained support agents",
+                            "Automated ticketing system with SLAs"
+                        ],
+                        correct: 1,
+                        rationale: "A Service Desk is proactive and business-focused, designed to prevent issues before they occur through monitoring, analysis, and preventive measures. A helpdesk is reactive, only responding after problems arise."
+                    },
+                    {
+                        type: "situational",
+                        question: "A startup needs real-time infrastructure visibility and workflow automation. Which tool category is most suitable?",
+                        options: [
+                            "Basic ticketing system with email integration",
+                            "Comprehensive ITSM platform with automation",
+                            "Simple email-based support queue system",
+                            "Standard helpdesk software with templates"
+                        ],
+                        correct: 1,
+                        rationale: "A comprehensive ITSM platform like ServiceNow provides real-time visibility, automation, and integrated workflows. Basic ticketing or email systems lack the sophisticated capabilities needed for these requirements."
+                    },
+                    {
+                        type: "situational",
+                        question: "Your company struggles with regulatory compliance audits. Which ITSM benefit addresses this directly?",
+                        options: [
+                            "Higher productivity through automation tools",
+                            "Better alignment between IT and business",
+                            "Stronger compliance through documentation",
+                            "Faster problem resolution with ITSM tools"
+                        ],
+                        correct: 2,
+                        rationale: "Stronger compliance is the direct benefit that addresses audit challenges. ITSM provides structured processes, documentation, and controls that support regulatory compliance requirements."
+                    },
+                    {
+                        type: "situational",
+                        question: "An enterprise migrating from legacy systems wants to adopt modern ITSM practices. Which ITIL version should they study?",
+                        options: [
+                            "ITIL v1 for foundational understanding",
+                            "ITIL v2 for service management basics",
+                            "ITIL v3 for lifecycle management approach",
+                            "ITIL 4 for principles and modern practices"
+                        ],
+                        correct: 3,
+                        rationale: "ITIL 4 is the most current version (2019), offering principles-based, practices-focused guidance aligned with modern IT environments including Agile, DevOps, and digital transformation."
+                    }
+                ]
+            },
+            topic2: {
+                title: "Topic 2: Virtual Value Chain",
+                questions: [
+                    // Knowledge Questions (5)
+                    {
+                        type: "knowledge",
+                        question: "According to the Virtual Value Chain model, where do organizations operate?",
+                        options: [
+                            "Physical stores and online platforms simultaneously",
+                            "Marketplace (physical) and Marketspace (digital)",
+                            "Traditional retail and e-commerce channels",
+                            "Internal operations and external partnerships"
+                        ],
+                        correct: 1,
+                        rationale: "The Virtual Value Chain identifies two operating environments: Marketplace (physical world) and Marketspace (digital world). This distinction helps organizations understand how to create value in both realms."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "How many information processing steps exist in the Virtual Value Chain?",
+                        options: [
+                            "3 steps: Collect, Process, Deliver information",
+                            "4 steps: Gather, Analyze, Create, Distribute value",
+                            "5 steps: Gather, Organize, Select, Synthesize, Distribute",
+                            "6 steps: Input, Process, Store, Analyze, Output, Review"
+                        ],
+                        correct: 2,
+                        rationale: "The Virtual Value Chain has 5 information processing steps: Gather, Organize, Select, Synthesize, and Distribute. These steps are applied across four stages to create virtual value."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "Which is NOT one of the five information steps?",
+                        options: [
+                            "Gather - collecting raw data from sources",
+                            "Organize - structuring data for analysis",
+                            "Implement - executing plans and changes",
+                            "Synthesize - creating insights from data"
+                        ],
+                        correct: 2,
+                        rationale: "'Implement' is not one of the five steps. The five steps are: Gather, Organize, Select, Synthesize, and Distribute. Implementation comes after these information processing steps."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "What does 'Marketspace' represent in the model?",
+                        options: [
+                            "Physical retail stores and shopping centers",
+                            "The digital environment for transactions",
+                            "Manufacturing facilities and warehouses",
+                            "Business-to-business trade networks"
+                        ],
+                        correct: 1,
+                        rationale: "Marketspace refers to the digital world where organizations conduct business electronically. It complements and extends traditional Marketplace (physical world) operations."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "Which Virtual Value Chain stage involves digitizing operations like paperless billing?",
+                        options: [
+                            "New Relationships - building customer loyalty",
+                            "New Services - creating innovative offerings",
+                            "New Processes - automating operations",
+                            "New Knowledge - gathering digital insights"
+                        ],
+                        correct: 2,
+                        rationale: "New Processes involves digitizing traditional operations, such as converting paper billing to electronic billing. This stage focuses on operational digitalization and efficiency improvements."
+                    },
+                    // Understanding Questions (10)
+                    {
+                        type: "understanding",
+                        question: "How does 'New Knowledge' differ from 'New Processes'?",
+                        options: [
+                            "New Knowledge collects more information digitally",
+                            "New Knowledge focuses on automating workflows",
+                            "New Knowledge and New Processes are identical",
+                            "New Knowledge creates physical product variants"
+                        ],
+                        correct: 0,
+                        rationale: "New Knowledge focuses on gathering more information through digital channels to gain insights. New Processes focuses on digitizing existing operations. Knowledge is about intelligence gathering; Processes is about operational transformation."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is the main purpose of the 'Distribute' step?",
+                        options: [
+                            "To collect comprehensive customer behavior data",
+                            "To deliver value to customers through channels",
+                            "To manufacture products in multiple locations",
+                            "To recruit and train new employees effectively"
+                        ],
+                        correct: 1,
+                        rationale: "The 'Distribute' step delivers value to customers through digital means, making information and services accessible. It's the final step where processed information reaches end-users in valuable forms."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why are privacy risks a limit in using information?",
+                        options: [
+                            "They reduce profitability of data analytics",
+                            "They create legal issues and erode trust",
+                            "They slow down system performance significantly",
+                            "They increase operational costs unnecessarily"
+                        ],
+                        correct: 1,
+                        rationale: "Privacy risks can lead to legal issues, regulatory penalties, and loss of customer trust. Data breaches or misuse of personal information can severely damage an organization's reputation and result in significant legal consequences."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How do rewards programs fit into the Virtual Value Chain?",
+                        options: [
+                            "New Processes - automating loyalty tracking",
+                            "New Knowledge - analyzing purchase patterns",
+                            "New Services - insights create new offerings",
+                            "New Relationships - building deeper engagement"
+                        ],
+                        correct: 2,
+                        rationale: "Rewards programs are New Services—insights from customer data create new offerings like points systems and personalized rewards. They're value-added services created from information analysis."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does 'deeper engagement' mean in New Relationships?",
+                        options: [
+                            "Increasing purchase frequency through promotions",
+                            "Creating ambassadors and loyalty beyond transactions",
+                            "Extending average website session duration",
+                            "Growing social media follower counts rapidly"
+                        ],
+                        correct: 1,
+                        rationale: "Deeper engagement means creating ambassadors and loyalty that goes beyond simple transactions. It's about emotional connections where customers actively promote and advocate for the brand."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does the Virtual Value Chain create competitive advantage?",
+                        options: [
+                            "By reducing physical inventory requirements",
+                            "By leveraging information for new value creation",
+                            "By eliminating traditional market competitors",
+                            "By lowering prices below competitor levels"
+                        ],
+                        correct: 1,
+                        rationale: "The Virtual Value Chain creates competitive advantage by leveraging information to create new value beyond traditional operations. It's not just about efficiency—it's about creating entirely new value propositions through information."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is the relationship between Marketplace and Marketspace?",
+                        options: [
+                            "They operate completely separately without overlap",
+                            "Marketspace complements and extends Marketplace digitally",
+                            "Marketspace will completely replace all Marketplace",
+                            "They compete directly against each other"
+                        ],
+                        correct: 1,
+                        rationale: "Marketspace complements and extends Marketplace operations digitally. They work together—digital operations enhance rather than replace physical ones, creating integrated omnichannel experiences."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is 'fairness and transparency' important with customer data?",
+                        options: [
+                            "It's merely a regulatory compliance formality",
+                            "It builds trust and ensures ethical usage",
+                            "It slows down business process execution",
+                            "It's not particularly important for success"
+                        ],
+                        correct: 1,
+                        rationale: "Fairness and transparency build trust and ensure ethical use of data, protecting both customers and brand reputation. It's essential for sustainable customer relationships and avoiding backlash."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does 'Organize' differ from 'Gather'?",
+                        options: [
+                            "Organize collects data while Gather structures it",
+                            "Gather collects raw data while Organize structures it",
+                            "They represent identical steps in the process",
+                            "Organize applies only to physical inventory"
+                        ],
+                        correct: 1,
+                        rationale: "Gather collects raw data from various sources, while Organize structures and categorizes that data for meaningful analysis. Gather is collection; Organize is structuring."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What makes 'New Services' different from traditional offerings?",
+                        options: [
+                            "They cost significantly more to deliver",
+                            "They're created from digital insights analysis",
+                            "They're exclusively available in online channels",
+                            "They require no customer interaction whatsoever"
+                        ],
+                        correct: 1,
+                        rationale: "New Services are created from insights derived from digital information analysis. They're not just digitized versions of old services—they're entirely new offerings made possible by information intelligence."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "A retail company wants to analyze shopping patterns to predict trends. Which Virtual Value Chain step are they performing?",
+                        options: [
+                            "Gather - collecting customer behavior data",
+                            "Organize - structuring transactional information",
+                            "Select - choosing relevant data points",
+                            "Synthesize - creating predictive insights"
+                        ],
+                        correct: 3,
+                        rationale: "Synthesize creates insights and predictions from data. Analyzing patterns to predict future trends is synthesizing information into actionable intelligence, not just collecting or organizing it."
+                    },
+                    {
+                        type: "situational",
+                        question: "An e-commerce platform collects browsing data to recommend products. Which stage is this?",
+                        options: [
+                            "New Processes - digitizing recommendation systems",
+                            "New Knowledge - gathering behavioral insights",
+                            "New Services - creating personalized offerings",
+                            "New Relationships - building customer loyalty"
+                        ],
+                        correct: 1,
+                        rationale: "New Knowledge involves gathering more information through digital channels. Collecting browsing data for insights is the knowledge-gathering stage, which can then inform other stages."
+                    },
+                    {
+                        type: "situational",
+                        question: "A company faces complaints about data misuse. Which limit should they address?",
+                        options: [
+                            "Data security issues - protecting systems",
+                            "Privacy risks - managing personal information",
+                            "Reliability of user inputs - validation",
+                            "Fairness and transparency - ethical use"
+                        ],
+                        correct: 1,
+                        rationale: "Privacy risks directly relate to data misuse complaints. While fairness and transparency are important, the core issue is how personal information is being handled and protected."
+                    },
+                    {
+                        type: "situational",
+                        question: "A bank wants to shift from paper statements to digital. Which stage does this represent?",
+                        options: [
+                            "New Processes - digitizing operations",
+                            "New Knowledge - gathering customer preferences",
+                            "New Services - creating innovative products",
+                            "New Relationships - enhancing engagement"
+                        ],
+                        correct: 0,
+                        rationale: "New Processes involves digitizing traditional operations. Converting paper statements to digital is operational transformation, not creating new services or knowledge."
+                    },
+                    {
+                        type: "situational",
+                        question: "A streaming service creates personalized playlists from listening history. Which stage is this?",
+                        options: [
+                            "New Processes - automating playlist creation",
+                            "New Knowledge - collecting user preferences",
+                            "New Services - delivering personalized offerings",
+                            "New Relationships - building user loyalty"
+                        ],
+                        correct: 2,
+                        rationale: "New Services creates offerings from insights. Personalized playlists are new services created by analyzing listening data—they're value-added offerings that didn't exist in traditional radio."
+                    }
+                ]
+            },
+            topic3: {
+                title: "Topic 3: ITIL & DevOps",
+                questions: [
+                    // Knowledge Questions (5)
+                    {
+                        type: "knowledge",
+                        question: "How many guiding principles does ITIL 4 have?",
+                        options: [
+                            "5 principles covering core practices",
+                            "7 principles for service management",
+                            "9 principles across all stages",
+                            "10 principles for digital transformation"
+                        ],
+                        correct: 1,
+                        rationale: "ITIL 4 has 7 guiding principles: Focus on value, Start where you are, Progress iteratively with feedback, Collaborate and promote visibility, Think and work holistically, Keep it simple and practical, and Optimize and automate."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "What does DevOps primarily combine?",
+                        options: [
+                            "Design and Operations for better products",
+                            "Development and Operations for faster delivery",
+                            "Delivery and Optimization for efficiency",
+                            "Deployment and Organization for structure"
+                        ],
+                        correct: 1,
+                        rationale: "DevOps combines Development and Operations teams and practices to improve collaboration, speed up delivery, and increase deployment frequency while maintaining quality."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "Which ITIL lifecycle stage manages day-to-day service delivery?",
+                        options: [
+                            "Service Strategy - defining service portfolio",
+                            "Service Design - planning service architecture",
+                            "Service Transition - implementing changes safely",
+                            "Service Operation - running services daily"
+                        ],
+                        correct: 3,
+                        rationale: "Service Operation deals with day-to-day service delivery, including incident management, problem management, event management, request fulfillment, and access management."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "What does CSI stand for in ITIL?",
+                        options: [
+                            "Customer Service Integration across channels",
+                            "Continual Service Improvement over time",
+                            "Critical System Implementation for reliability",
+                            "Complete Service Infrastructure management"
+                        ],
+                        correct: 1,
+                        rationale: "CSI stands for Continual Service Improvement—the ongoing evaluation and enhancement of IT services through feedback, metrics, and improvement initiatives across all lifecycle stages."
+                    },
+                    {
+                        type: "knowledge",
+                        question: "In DevOps CALMS principles, what does 'L' represent?",
+                        options: [
+                            "Learning - continuous skill development",
+                            "Lean - minimizing waste in processes",
+                            "Leadership - guiding team direction",
+                            "Lifecycle - managing complete stages"
+                        ],
+                        correct: 1,
+                        rationale: "The 'L' in CALMS stands for Lean—focusing on eliminating waste, optimizing flow, and delivering value efficiently. The CALMS principles are Culture, Automation, Lean, Measurement, and Sharing."
+                    },
+                    // Understanding Questions (10)
+                    {
+                        type: "understanding",
+                        question: "What distinguishes ITIL 4 from ITIL v3?",
+                        options: [
+                            "ITIL 4 includes more comprehensive books",
+                            "ITIL 4 uses integrated 'practices' approach",
+                            "ITIL 4 removed all lifecycle concepts",
+                            "ITIL 4 focuses exclusively on cloud"
+                        ],
+                        correct: 1,
+                        rationale: "ITIL 4 uses 'practices' instead of separating processes and functions. This integrated approach is more flexible and aligns better with modern ways of working like Agile and DevOps."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which principle suggests leveraging existing assets?",
+                        options: [
+                            "Focus on value - prioritize outcomes",
+                            "Start where you are - use existing",
+                            "Keep it simple - avoid complexity",
+                            "Optimize and automate - improve efficiency"
+                        ],
+                        correct: 1,
+                        rationale: "'Start where you are' means not reinventing the wheel—assess and use existing services, processes, people, and tools rather than starting from scratch unnecessarily."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does DevOps complement ITIL?",
+                        options: [
+                            "It completely replaces ITIL frameworks",
+                            "It enhances speed, collaboration, automation",
+                            "It makes ITIL completely obsolete",
+                            "It only works for startup companies"
+                        ],
+                        correct: 1,
+                        rationale: "DevOps complements ITIL by improving speed, collaboration, and automation. ITIL provides governance and structure; DevOps provides agility and rapid delivery—together they balance stability and speed."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is Service Strategy's main purpose?",
+                        options: [
+                            "To resolve daily incidents quickly",
+                            "To define which services to offer",
+                            "To implement new technical solutions",
+                            "To measure current service performance"
+                        ],
+                        correct: 1,
+                        rationale: "Service Strategy defines what services to offer and why—it's about strategic decisions on service portfolio, value propositions, and how IT will support business objectives."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which stage handles implementing software releases?",
+                        options: [
+                            "Service Strategy - deciding what to build",
+                            "Service Design - planning the architecture",
+                            "Service Transition - implementing changes",
+                            "Service Operation - maintaining systems"
+                        ],
+                        correct: 2,
+                        rationale: "Service Transition implements new or changed services, including release management, change management, and ensuring smooth transitions with minimal disruption."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is 'Progress iteratively with feedback' important?",
+                        options: [
+                            "It reduces operational costs significantly",
+                            "It enables learning and adapts quickly",
+                            "It eliminates the need for planning",
+                            "It makes projects take longer overall"
+                        ],
+                        correct: 1,
+                        rationale: "Iterative progress with feedback allows organizations to learn and adapt quickly rather than risking large-scale failures. Small increments with feedback loops reduce risk and enable course correction."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does 'Think and work holistically' benefit ITSM?",
+                        options: [
+                            "It focuses exclusively on technology",
+                            "It integrates people, process, technology",
+                            "It reduces the need for teamwork",
+                            "It complicates simple decision-making"
+                        ],
+                        correct: 1,
+                        rationale: "Holistic thinking ensures all aspects (people, process, technology, partners) work together effectively. No single component should be optimized at the expense of the whole system."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What role does Service Design play?",
+                        options: [
+                            "It only creates technical documentation",
+                            "It plans capacity, availability, security",
+                            "It completely replaces Service Strategy",
+                            "It handles all customer complaints"
+                        ],
+                        correct: 1,
+                        rationale: "Service Design plans how services will be implemented, including capacity, availability, security, and compliance—preventing issues during delivery through thorough planning."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does CSI differ from other stages?",
+                        options: [
+                            "It only happens once annually",
+                            "It's ongoing across all stages",
+                            "It's optional for mature organizations",
+                            "It only focuses on cost reduction"
+                        ],
+                        correct: 1,
+                        rationale: "CSI is an ongoing cycle spanning all other stages to drive continuous enhancement. Unlike other stages that have specific outputs, CSI continuously looks for improvement opportunities everywhere."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is 'Automation' key in DevOps?",
+                        options: [
+                            "To eliminate all human positions",
+                            "To reduce errors and increase speed",
+                            "To make systems more complex",
+                            "To increase long-term operational costs"
+                        ],
+                        correct: 1,
+                        rationale: "Automation reduces manual errors, increases speed, and enables consistent, repeatable deployments. It frees humans for higher-value work while ensuring reliability through standardization."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "Your team constantly reinvents existing solutions. Which principle are they violating?",
+                        options: [
+                            "Focus on value - outcomes matter most",
+                            "Start where you are - leverage existing",
+                            "Keep it simple - avoid complexity",
+                            "Collaborate and promote visibility"
+                        ],
+                        correct: 1,
+                        rationale: "'Start where you are' means leveraging existing assets and not reinventing the wheel. Constantly recreating solutions wastes resources and ignores valuable existing capabilities."
+                    },
+                    {
+                        type: "situational",
+                        question: "A company wants to reduce time between development and production. What should they adopt?",
+                        options: [
+                            "More comprehensive ITIL documentation",
+                            "DevOps practices with CI/CD pipelines",
+                            "Slower and more controlled changes",
+                            "Additional manual testing procedures"
+                        ],
+                        correct: 1,
+                        rationale: "DevOps practices with CI/CD (Continuous Integration/Continuous Delivery) pipelines reduce deployment time through automation, collaboration, and streamlined processes while maintaining quality."
+                    },
+                    {
+                        type: "situational",
+                        question: "Your organization needs to decide whether to build or buy a service. Which stage addresses this?",
+                        options: [
+                            "Service Strategy - portfolio decisions",
+                            "Service Design - technical planning",
+                            "Service Transition - implementation",
+                            "Service Operation - daily delivery"
+                        ],
+                        correct: 0,
+                        rationale: "Service Strategy addresses strategic decisions like build vs. buy, service portfolio management, and determining which services support business objectives."
+                    },
+                    {
+                        type: "situational",
+                        question: "Users report recurring network outages. Which process should investigate root causes?",
+                        options: [
+                            "Incident Management - restore service quickly",
+                            "Problem Management - find root causes",
+                            "Event Management - monitor indicators",
+                            "Request Fulfillment - handle requests"
+                        ],
+                        correct: 1,
+                        rationale: "Problem Management investigates root causes of recurring incidents to prevent future occurrences. Incident Management restores service quickly; Problem Management prevents recurrence."
+                    },
+                    {
+                        type: "situational",
+                        question: "Development and operations teams aren't communicating, causing deployment failures. Which DevOps principle addresses this?",
+                        options: [
+                            "Automation - reducing manual work",
+                            "Lean - eliminating waste processes",
+                            "Culture - fostering collaboration",
+                            "Measurement - tracking metrics"
+                        ],
+                        correct: 2,
+                        rationale: "Culture (the 'C' in CALMS) addresses collaboration and communication between teams. DevOps culture breaks down silos and encourages shared responsibility for outcomes."
+                    }
+                ]
+            },
+            topic4: {
+                title: "Topic 4: ITSM in Different Industries",
+                questions: [
+                    // Understanding Questions (15 - changed from 5 Knowledge + 10 Understanding)
+                    {
+                        type: "understanding",
+                        question: "How many paper processes did The Star digitize?",
+                        options: [
+                            "50+ processes across departments",
+                            "60+ processes in operations",
+                            "80+ processes using ServiceNow",
+                            "100+ processes organization-wide"
+                        ],
+                        correct: 2,
+                        rationale: "The Star digitized 80+ paper processes using ServiceNow ITSM, enabling real-time infrastructure visibility and proactive incident prevention in their entertainment operations."
+                    },
+                    {
+                        type: "understanding",
+                        question: "By what percentage did University of Maryland reduce incident resolution?",
+                        options: [
+                            "50% through improved workflows",
+                            "66% with better routing systems",
+                            "75% via unified support portal",
+                            "80% using automation tools"
+                        ],
+                        correct: 2,
+                        rationale: "University of Maryland achieved a 75% reduction in incident resolution time through their unified support portal and improved ITSM processes, significantly enhancing student and faculty support."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How much did City of Raleigh save implementing ServiceNow?",
+                        options: [
+                            "$215,000 in annual operating costs",
+                            "$315,000 by consolidating systems",
+                            "$415,000 through staff optimization",
+                            "$515,000 via process improvements"
+                        ],
+                        correct: 1,
+                        rationale: "City of Raleigh saved $315,000 by replacing 6 legacy systems with ServiceNow and reducing IT call center staff from 8 to 2 while improving service quality."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How quickly did Crick Institute build their COVID-19 app?",
+                        options: [
+                            "15 days with existing templates",
+                            "22 days using ServiceNow platform",
+                            "30 days through agile methods",
+                            "45 days with dedicated team"
+                        ],
+                        correct: 1,
+                        rationale: "Crick Institute built their COVID-19 track-and-trace app in just 22 days using ServiceNow, demonstrating how ITSM platforms enable rapid application development during crises."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What improvement in case resolution did 7-Eleven achieve?",
+                        options: [
+                            "150% improvement in processing speed",
+                            "175% improvement in first-call resolution",
+                            "200% improvement in customer satisfaction",
+                            "205% improvement in case resolution"
+                        ],
+                        correct: 3,
+                        rationale: "7-Eleven achieved a 205% improvement in case resolution efficiency, along with a 75% reduction in response time, dramatically improving their retail support operations."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is the main benefit of real-time infrastructure visibility?",
+                        options: [
+                            "It reduces technology acquisition costs",
+                            "It enables proactive incident prevention",
+                            "It increases overall staff headcount",
+                            "It eliminates all IT infrastructure issues"
+                        ],
+                        correct: 1,
+                        rationale: "Real-time infrastructure visibility enables proactive incident prevention by identifying potential issues before they impact users, as demonstrated by The Star's entertainment operations."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is reducing misrouted incidents important for universities?",
+                        options: [
+                            "It saves money on software licenses",
+                            "It improves student satisfaction and efficiency",
+                            "It reduces staff workload exclusively",
+                            "It eliminates the need for training"
+                        ],
+                        correct: 1,
+                        rationale: "Reducing misrouted incidents improves student satisfaction and support efficiency. University of Maryland reduced misrouting by 66%, ensuring students get help from the right team immediately."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does ITSM benefit government agencies?",
+                        options: [
+                            "Only through reducing annual budgets",
+                            "By consolidating systems and efficiency",
+                            "By increasing staffing requirements",
+                            "By making citizen services complex"
+                        ],
+                        correct: 1,
+                        rationale: "ITSM benefits government by consolidating systems and improving efficiency. City of Raleigh replaced 6 legacy systems, saved $315,000, and reduced staff while improving citizen service."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does Banco de Costa Rica's case demonstrate?",
+                        options: [
+                            "ITSM is too expensive for banks",
+                            "ITSM increases workflows while reducing problems",
+                            "Banks don't need ITSM platforms",
+                            "ITSM only works for large banks"
+                        ],
+                        correct: 1,
+                        rationale: "Banco de Costa Rica showed ITSM can simultaneously increase workflows (+22%), handle more requests (+48%), and reduce problems (-24%)—proving efficiency and effectiveness aren't mutually exclusive."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is a key security KPI for ITSM?",
+                        options: [
+                            "Number of employees in IT",
+                            "High-risk security incidents tracked",
+                            "Physical office location changes",
+                            "Marketing budget for security"
+                        ],
+                        correct: 1,
+                        rationale: "High-risk incidents is a key security KPI that measures the frequency and severity of security threats, helping organizations prioritize security investments and responses."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is digitizing paper processes important for media companies?",
+                        options: [
+                            "It only saves on paper supply costs",
+                            "It enables automation and real-time tracking",
+                            "It's just a temporary industry trend",
+                            "It makes workflows more complicated"
+                        ],
+                        correct: 1,
+                        rationale: "Digitizing enables workflow automation, real-time tracking, and faster decision-making. The Star's 80+ process digitization enabled infrastructure visibility crucial for live broadcasting."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What distinguishes IT Governance from IT Management?",
+                        options: [
+                            "They are identical in practice",
+                            "Governance sets standards; Management executes",
+                            "Governance is only for small companies",
+                            "Management is always more important"
+                        ],
+                        correct: 1,
+                        rationale: "According to COBIT, Governance sets standards, goals, and policies (strategic), while Management executes daily operations (tactical). Both are essential but serve different purposes."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does ITSM enable rapid application development?",
+                        options: [
+                            "It provides pre-built application templates",
+                            "It offers reusable components and automation",
+                            "It automatically hires developers",
+                            "It writes all code automatically"
+                        ],
+                        correct: 1,
+                        rationale: "ITSM platforms provide reusable components, automation capabilities, and integrated workflows that accelerate development. Crick Institute built a COVID app in 22 days using these capabilities."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is measuring 'implementation duration' important as a security KPI?",
+                        options: [
+                            "To punish slow-performing teams",
+                            "To identify bottlenecks and ensure timely deployment",
+                            "It's not actually important to measure",
+                            "To artificially increase project costs"
+                        ],
+                        correct: 1,
+                        rationale: "Implementation duration identifies bottlenecks and ensures timely deployment of security measures. Slow implementation leaves vulnerabilities exposed longer, increasing risk."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does 75% response time reduction indicate?",
+                        options: [
+                            "Quality has decreased significantly",
+                            "Automation and optimization improve speed",
+                            "More staff were hired recently",
+                            "Problems are being ignored systematically"
+                        ],
+                        correct: 1,
+                        rationale: "A 75% reduction (like 7-Eleven achieved) indicates automation and process optimization significantly improve service delivery speed without sacrificing quality—it's efficiency through technology."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "A media company wants to prevent infrastructure failures during live broadcasts. What should they prioritize?",
+                        options: [
+                            "Cost reduction through vendor negotiations",
+                            "Real-time monitoring and incident prevention",
+                            "Staff training on legacy systems",
+                            "Marketing automation for promotions"
+                        ],
+                        correct: 1,
+                        rationale: "Real-time monitoring and incident prevention are critical for live broadcasting. The Star's success came from infrastructure visibility that prevented disruptions during live events."
+                    },
+                    {
+                        type: "situational",
+                        question: "A university receives complaints that tickets go to wrong departments. What should they implement?",
+                        options: [
+                            "More IT staff in each department",
+                            "Unified support portal with proper routing",
+                            "Faster computers for help desk",
+                            "New campus-wide email system"
+                        ],
+                        correct: 1,
+                        rationale: "A unified support portal with proper routing solves misrouting issues. University of Maryland reduced misrouted incidents by 66% through unified portal implementation."
+                    },
+                    {
+                        type: "situational",
+                        question: "A retail chain wants to improve customer service response. Based on 7-Eleven's success, what should they focus on?",
+                        options: [
+                            "Hiring more customer service representatives",
+                            "Implementing comprehensive ITSM for cases",
+                            "Opening more physical store locations",
+                            "Reducing prices across all products"
+                        ],
+                        correct: 1,
+                        rationale: "Comprehensive ITSM for case management enabled 7-Eleven's 205% improvement in resolution and 75% response time reduction—automation and process improvement, not just more staff."
+                    },
+                    {
+                        type: "situational",
+                        question: "A healthcare organization needs to rapidly deploy patient tracking. What does Crick Institute's case suggest?",
+                        options: [
+                            "It will require at least 6 months",
+                            "ITSM platforms enable rapid development",
+                            "It's impossible to do quickly safely",
+                            "Only large teams can accomplish this"
+                        ],
+                        correct: 1,
+                        rationale: "ITSM platforms enable rapid development—Crick Institute built a track-and-trace app in 22 days. Modern platforms provide reusable components that accelerate delivery."
+                    },
+                    {
+                        type: "situational",
+                        question: "A city government operates 6 disconnected legacy systems. What approach should they take?",
+                        options: [
+                            "Keep all systems running indefinitely",
+                            "Add more legacy systems gradually",
+                            "Consolidate into unified ITSM platform",
+                            "Hire more IT staff for support"
+                        ],
+                        correct: 2,
+                        rationale: "Consolidation into a unified ITSM platform is the answer. City of Raleigh replaced 6 systems, saved $315,000, reduced staff from 8 to 2, and improved service quality."
+                    }
+                ]
+            },
+            topic5: {
+                title: "Topic 5: IT Service Economics (Part I)",
+                questions: [
+                    // Understanding Questions (15 - changed from 5 Knowledge + 10 Understanding)
+                    {
+                        type: "understanding",
+                        question: "What was Philippines' IT Consulting & Implementation revenue in 2023?",
+                        options: [
+                            "$50.5M in cloud strategy services",
+                            "$106.6M across consulting segments",
+                            "$596.2M in technical implementation",
+                            "$0.62B in transformation projects"
+                        ],
+                        correct: 1,
+                        rationale: "The Philippines' IT Consulting & Implementation market generated $106.6M in revenue in 2023, covering cloud strategy, operating models, and digital transformation services."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What percentage of global BPO market does Philippines hold?",
+                        options: [
+                            "10% of worldwide BPO services",
+                            "11% of global outsourcing market",
+                            "13% with #1 rank in voice",
+                            "15% across all BPO segments"
+                        ],
+                        correct: 2,
+                        rationale: "The Philippines holds 13% of the global BPO market and is ranked #1 worldwide in voice support due to English proficiency, cultural compatibility, and cost-effectiveness."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is the projected PH IT services market value by 2028?",
+                        options: [
+                            "$2B maintaining current growth trajectory",
+                            "$3B representing 50% growth",
+                            "$4B with accelerated expansion",
+                            "$5B if aggressive targets met"
+                        ],
+                        correct: 1,
+                        rationale: "The Philippine IT services market is projected to grow from $2B in 2023 to $3B by 2028, representing 50% growth driven by strong demand in BPO, ITO, and consulting services."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which country has the largest IT service economy?",
+                        options: [
+                            "China with manufacturing integration",
+                            "Japan with technological innovation",
+                            "United Kingdom with financial services",
+                            "United States with $455B revenue"
+                        ],
+                        correct: 3,
+                        rationale: "The United States has the largest IT service economy globally with $455B in 2023 revenue, driven by tech innovation, enterprise spending, and digital transformation initiatives."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What was Philippines' IT Outsourcing revenue in 2023?",
+                        options: [
+                            "$106.6M in consulting services",
+                            "$596.2M in ITO services",
+                            "$0.62B in business processes",
+                            "$2B across all IT segments"
+                        ],
+                        correct: 1,
+                        rationale: "Philippines' IT Outsourcing (ITO) revenue was $596.2M in 2023, serving major tech companies like Google, Facebook, IBM, and HP with technical infrastructure services."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is Philippines ranked #1 in voice support?",
+                        options: [
+                            "Lowest labor costs in the region",
+                            "English proficiency and cultural compatibility",
+                            "Largest population in Southeast Asia",
+                            "Government subsidies for call centers"
+                        ],
+                        correct: 1,
+                        rationale: "Philippines ranks #1 in voice support due to strong English proficiency, cultural compatibility with Western markets, customer service culture, and cost-effectiveness—not just low wages."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does IT Consulting & Implementation include?",
+                        options: [
+                            "Only technical support and troubleshooting",
+                            "Cloud strategy and transformation services",
+                            "Hardware sales and equipment leasing",
+                            "Internet service and connectivity provision"
+                        ],
+                        correct: 1,
+                        rationale: "IT Consulting & Implementation includes cloud strategy, operating models, digital transformation, and strategic advisory—not just technical support or hardware sales."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does ITO differ from BPO?",
+                        options: [
+                            "ITO focuses on IT infrastructure; BPO on business processes",
+                            "They are identical service categories",
+                            "ITO is always more expensive than BPO",
+                            "BPO only handles customer service calls"
+                        ],
+                        correct: 0,
+                        rationale: "ITO (IT Outsourcing) focuses on IT infrastructure and technical services like server management. BPO (Business Process Outsourcing) handles business processes like customer service, finance, and HR."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What does 50% growth projection indicate?",
+                        options: [
+                            "Market decline is imminent",
+                            "Strong demand and expanding market",
+                            "Stagnant market with no change",
+                            "Uncertain future for the sector"
+                        ],
+                        correct: 1,
+                        rationale: "The $2B to $3B growth (50%) indicates strong demand and market expansion, driven by digital transformation, cloud adoption, and increasing global demand for Philippine IT services."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why do tech giants use Philippine IT outsourcing?",
+                        options: [
+                            "Only for the lowest possible costs",
+                            "Quality talent pool with competitive pricing",
+                            "No other global options available",
+                            "Government mandates require it"
+                        ],
+                        correct: 1,
+                        rationale: "Companies like Google and Facebook use Philippine ITO for the quality talent pool combined with competitive pricing—it's about value (quality + cost), not just cheap labor."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does Philippine IT market contribute globally?",
+                        options: [
+                            "It has minimal global economic impact",
+                            "It provides scalable services for global operations",
+                            "It only serves local Philippine companies",
+                            "It competes negatively with other markets"
+                        ],
+                        correct: 1,
+                        rationale: "The Philippine IT market provides scalable, high-quality services that enable global businesses to optimize operations, with 13% of global BPO market share and growing ITO presence."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What makes BPO particularly strong for Philippines?",
+                        options: [
+                            "Only the low wage environment",
+                            "English skills, service culture, timezone advantage",
+                            "Government mandates for outsourcing",
+                            "Lack of alternative industries"
+                        ],
+                        correct: 1,
+                        rationale: "Philippines' BPO strength comes from English skills, customer service culture, and 24/7 availability due to timezone positioning—making it ideal for serving Western markets around the clock."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why is US the largest IT service market?",
+                        options: [
+                            "Largest population in the world",
+                            "Tech innovation and enterprise spending",
+                            "Government monopoly on technology",
+                            "No international market competition"
+                        ],
+                        correct: 1,
+                        rationale: "The US leads with $455B due to tech innovation hubs, massive enterprise digital transformation spending, cloud adoption, and being home to major tech companies."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does 'Other IT Services' differ from ITO and BPO?",
+                        options: [
+                            "It's significantly more expensive always",
+                            "It covers support activities like repairs and training",
+                            "It's identical to ITO services",
+                            "It only handles hardware procurement"
+                        ],
+                        correct: 1,
+                        rationale: "'Other IT Services' ($0.62B) covers support activities like repairs, system integration, and training—complementary services rather than core outsourcing like ITO or BPO."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What makes Philippine IT market attractive for investment?",
+                        options: [
+                            "Only cheap labor availability",
+                            "Growing market, skilled workforce, government support",
+                            "Lack of local market competition",
+                            "Currency exchange rates exclusively"
+                        ],
+                        correct: 1,
+                        rationale: "Investment attractiveness comes from a growing market ($2B→$3B), skilled English-speaking workforce, and strong government support for IT industry development—not just low costs."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "A startup needs cloud migration help. Which Philippine IT service market should they explore?",
+                        options: [
+                            "BPO for business process support",
+                            "IT Consulting & Implementation services",
+                            "Other IT Services for basic support",
+                            "Hardware sales and equipment vendors"
+                        ],
+                        correct: 1,
+                        rationale: "IT Consulting & Implementation ($106.6M market) covers cloud strategy, operating models, and transformation—exactly what's needed for cloud migration projects."
+                    },
+                    {
+                        type: "situational",
+                        question: "A US company wants to outsource customer support calls. Which segment is most suitable?",
+                        options: [
+                            "IT Consulting for strategic planning",
+                            "BPO with Philippines' #1 voice ranking",
+                            "ITO for technical infrastructure",
+                            "Other IT Services for training"
+                        ],
+                        correct: 1,
+                        rationale: "BPO is ideal for customer support, especially with Philippines holding 13% global share and #1 ranking in voice support due to English proficiency and service culture."
+                    },
+                    {
+                        type: "situational",
+                        question: "An international firm needs ongoing server management. Which service should they consider?",
+                        options: [
+                            "BPO for business process handling",
+                            "IT Consulting for strategy development",
+                            "ITO for technical infrastructure support",
+                            "Hardware purchase and self-management"
+                        ],
+                        correct: 2,
+                        rationale: "ITO (IT Outsourcing, $596.2M market) handles technical infrastructure like server management—exactly what companies like Google and IBM use Philippine services for."
+                    },
+                    {
+                        type: "situational",
+                        question: "You're advising an investor on Philippine IT opportunities. Which sector shows strongest competitive advantage?",
+                        options: [
+                            "IT Consulting for transformation projects",
+                            "BPO especially in voice support",
+                            "Hardware manufacturing and assembly",
+                            "Software product development exclusively"
+                        ],
+                        correct: 1,
+                        rationale: "BPO, particularly voice support, shows strongest advantage—Philippines holds 13% global market share and #1 ranking, demonstrating clear competitive positioning."
+                    },
+                    {
+                        type: "situational",
+                        question: "A company needs system integration services. Which market category fits this?",
+                        options: [
+                            "BPO for process management",
+                            "ITO for infrastructure services",
+                            "Other IT Services for integration and repairs",
+                            "IT Consulting for strategy only"
+                        ],
+                        correct: 2,
+                        rationale: "'Other IT Services' ($0.62B) includes system integration, repairs, and training—complementary services that support core IT operations."
+                    }
+                ]
+            },
+            topic6: {
+                title: "Topic 6: IT Service Economics (Part II)",
+                questions: [
+                    // Understanding Questions (15 - changed from 5 Knowledge + 10 Understanding)
+                    {
+                        type: "understanding",
+                        question: "What is the average salary for Change Management in Philippines (2023)?",
+                        options: [
+                            "₱56,000 for junior positions",
+                            "₱88,000 across all experience levels",
+                            "₱90,000 for mid-level roles",
+                            "₱92,000 including senior positions"
+                        ],
+                        correct: 3,
+                        rationale: "Change Management roles in the Philippines averaged ₱92,000 in 2023, the highest among the ITSM specializations due to strategic importance and coordination complexity."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which ITSM role has the lowest average salary?",
+                        options: [
+                            "Service Level Management at ₱56,000",
+                            "Incident Management at ₱88,000",
+                            "Problem Management at ₱90,000",
+                            "Change Management at ₱92,000"
+                        ],
+                        correct: 0,
+                        rationale: "Service Level Management had the lowest average at ₱56,000, likely because it focuses more on coordination and documentation rather than deep technical expertise."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is a Service Manager's primary responsibility?",
+                        options: [
+                            "Writing code for applications",
+                            "Defining services and aligning with business",
+                            "Repairing hardware and equipment",
+                            "Installing network infrastructure"
+                        ],
+                        correct: 1,
+                        rationale: "A Service Manager defines services and aligns them with business needs, plans changes, manages risk, and oversees incidents—it's a strategic role focused on service delivery."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Which of these is an external role in ITSM?",
+                        options: [
+                            "Service Manager coordinating teams",
+                            "Service Expert providing guidance",
+                            "Consumer using the services",
+                            "Service Leader directing strategy"
+                        ],
+                        correct: 2,
+                        rationale: "Consumers, prospects, and suppliers are external roles in ITSM. Service Managers, Experts, and Leaders are internal roles within the service organization."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is Incident Management's average salary?",
+                        options: [
+                            "₱56,000 for coordination work",
+                            "₱88,000 for incident response",
+                            "₱90,000 for problem solving",
+                            "₱92,000 for change planning"
+                        ],
+                        correct: 1,
+                        rationale: "Incident Management roles averaged ₱88,000 in 2023, reflecting the importance of rapid response and service restoration capabilities."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does service culture affect customer perception?",
+                        options: [
+                            "It has no measurable impact",
+                            "Consistency strengthens brand perception",
+                            "Only pricing matters to customers",
+                            "Culture is irrelevant to satisfaction"
+                        ],
+                        correct: 1,
+                        rationale: "Consistency in service strengthens brand perception. A strong service culture ensures customers receive reliable, predictable experiences that build trust and loyalty."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why must service culture align with strategy?",
+                        options: [
+                            "It's a legal compliance requirement",
+                            "To ensure operational effectiveness",
+                            "To reduce labor costs significantly",
+                            "To hire more staff members"
+                        ],
+                        correct: 1,
+                        rationale: "Service culture must align with strategy to ensure operational effectiveness. Misalignment causes strategies to fail—culture either enables or undermines strategic execution."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What role does the Service Team play?",
+                        options: [
+                            "Only fixing immediate technical issues",
+                            "Supporting performance, improvement, planning",
+                            "Making all executive decisions independently",
+                            "Handling financial budgets exclusively"
+                        ],
+                        correct: 1,
+                        rationale: "The Service Team supports service performance, improvement, and planning. It includes service sponsors, experts, and leaders who collectively ensure service success."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does service culture impact employee experience?",
+                        options: [
+                            "It doesn't affect employees significantly",
+                            "It improves retention and morale",
+                            "It only affects external customers",
+                            "It increases workload without benefits"
+                        ],
+                        correct: 1,
+                        rationale: "Strong service culture improves retention and morale by creating a positive work environment where employees feel valued, supported, and aligned with organizational purpose."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What is 'learning and adaptability' in service culture?",
+                        options: [
+                            "Memorizing standard operating procedures",
+                            "Enabling resilience through continuous improvement",
+                            "Taking more certification courses",
+                            "Changing jobs frequently for experience"
+                        ],
+                        correct: 1,
+                        rationale: "Learning and adaptability enable resilience and innovation through continuous improvement—it's about organizational capacity to evolve, not just individual training."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why do Service Level Management roles have lower salaries?",
+                        options: [
+                            "They are less important strategically",
+                            "They require less technical expertise, more coordination",
+                            "They work significantly fewer hours",
+                            "Market demand is artificially suppressed"
+                        ],
+                        correct: 1,
+                        rationale: "Service Level Management (₱56,000) requires less deep technical expertise and focuses more on coordination and documentation compared to technical roles like Change or Problem Management."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does a Service Manager contribute to business alignment?",
+                        options: [
+                            "By only managing IT staff daily",
+                            "By ensuring services support business objectives",
+                            "By reducing IT budget allocations",
+                            "By avoiding business stakeholder interaction"
+                        ],
+                        correct: 1,
+                        rationale: "Service Managers ensure IT services directly support business objectives and deliver measurable value—they bridge the gap between technical delivery and business needs."
+                    },
+                    {
+                        type: "understanding",
+                        question: "What distinguishes Change from Incident Management?",
+                        options: [
+                            "Salary levels only without functional difference",
+                            "Change plans modifications; Incident handles disruptions",
+                            "They are identical roles with different titles",
+                            "Change Management is significantly easier"
+                        ],
+                        correct: 1,
+                        rationale: "Change Management (₱92,000) focuses on controlled modifications to prevent issues. Incident Management (₱88,000) handles disruptions to restore service quickly. Different focus and skills."
+                    },
+                    {
+                        type: "understanding",
+                        question: "Why are external roles important in ITSM?",
+                        options: [
+                            "They are not actually important",
+                            "They provide feedback, requirements, and resources",
+                            "They only complicate service processes",
+                            "They replace internal team functions"
+                        ],
+                        correct: 1,
+                        rationale: "External roles (consumers, prospects, suppliers) provide essential feedback, requirements, and resources. They represent the 'customer voice' and supply chain that enable service success."
+                    },
+                    {
+                        type: "understanding",
+                        question: "How does strong service culture drive innovation?",
+                        options: [
+                            "It doesn't affect innovation capabilities",
+                            "It encourages experimentation and learning from failures",
+                            "It prevents change and maintains status quo",
+                            "It only maintains current service levels"
+                        ],
+                        correct: 1,
+                        rationale: "Strong service culture encourages experimentation, learning from failures, and continuous improvement—creating psychological safety for innovation and calculated risk-taking."
+                    },
+                    // Situational Questions (5)
+                    {
+                        type: "situational",
+                        question: "Your organization's service quality is inconsistent, harming the brand. Which aspect needs attention?",
+                        options: [
+                            "Technology upgrades exclusively",
+                            "Customer perception through consistency",
+                            "Pricing strategy adjustments",
+                            "Marketing budget increases"
+                        ],
+                        correct: 1,
+                        rationale: "Inconsistent quality harms customer perception. Service culture that emphasizes consistency is needed—technology alone won't fix cultural issues causing variability."
+                    },
+                    {
+                        type: "situational",
+                        question: "A Service Manager notices high IT staff turnover. Which service culture element should be addressed?",
+                        options: [
+                            "Customer perception and satisfaction",
+                            "Operational effectiveness measures",
+                            "Employee experience and morale",
+                            "External relationship management"
+                        ],
+                        correct: 2,
+                        rationale: "High turnover signals employee experience issues. Service culture that improves retention and morale is needed—addressing work environment, recognition, and development opportunities."
+                    },
+                    {
+                        type: "situational",
+                        question: "You're hiring for a role that prevents recurring issues. Which position focuses on this?",
+                        options: [
+                            "Incident Management for quick restoration",
+                            "Problem Management for root cause analysis",
+                            "Change Management for controlled modifications",
+                            "Service Level Management for SLA tracking"
+                        ],
+                        correct: 1,
+                        rationale: "Problem Management (₱90,000) focuses on preventing recurring issues through root cause analysis. Incident Management restores service; Problem Management prevents recurrence."
+                    },
+                    {
+                        type: "situational",
+                        question: "A company's IT strategy isn't being executed despite good plans. What's likely misaligned?",
+                        options: [
+                            "Technology infrastructure and budget",
+                            "Service culture and strategic direction",
+                            "Customers and supplier relationships",
+                            "Hardware and software compatibility"
+                        ],
+                        correct: 1,
+                        rationale: "When strategy fails despite good plans, culture is often misaligned. Culture eats strategy for breakfast—organizational behaviors must support strategic intentions."
+                    },
+                    {
+                        type: "situational",
+                        question: "An external consultant asks who the Service Sponsor is. What role are they seeking?",
+                        options: [
+                            "Someone who fixes technical issues",
+                            "A Service Team member supporting planning",
+                            "The chief executive officer",
+                            "An external consumer representative"
+                        ],
+                        correct: 1,
+                        rationale: "Service Sponsor is a Service Team member who supports service planning, provides resources, and champions service initiatives—they're internal stakeholders with authority and investment in service success."
+                    }
+                ]
+            }
+        };
+
+        let currentTopic = null;
+        let userAnswers = {};
+        let quizStartTime = null;
+        let timerInterval = null;
+        let progressData = JSON.parse(localStorage.getItem('itsmProgress') || '{}');
+        let quizSubmitted = false;
+
+        function initializeApp() {
+            renderTopics();
+            updateDashboard();
+        }
+
+        function renderTopics() {
+            const grid = document.getElementById('topicsGrid');
+            grid.innerHTML = '';
+
+            Object.keys(quizData).forEach((topicKey) => {
+                const topic = quizData[topicKey];
+                const progress = progressData[topicKey] || { completed: false, score: 0, attempts: 0 };
+                
+                const card = document.createElement('div');
+                card.className = 'topic-card';
+                card.onclick = () => startQuiz(topicKey);
+                
+                const progressPercent = progress.completed ? 100 : 0;
+                const totalQuestions = topic.questions.length;
+                const knowledgeCount = topic.questions.filter(q => q.type === 'knowledge').length;
+                const understandingCount = topic.questions.filter(q => q.type === 'understanding').length;
+                const situationalCount = topic.questions.filter(q => q.type === 'situational').length;
+                
+                card.innerHTML = `
+                    <div class="topic-title">${topic.title}</div>
+                    <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                        ${totalQuestions} questions: ${knowledgeCount} Knowledge, ${understandingCount} Understanding, ${situationalCount} Situational
+                    </p>
+                    ${progress.completed ? `
+                        <p style="color: #4caf50; font-weight: bold; margin-top: 10px;">
+                            ✓ Best Score: ${progress.score}%
+                        </p>
+                        <p style="color: #666; font-size: 12px;">
+                            Attempts: ${progress.attempts}
+                        </p>
+                    ` : ''}
+                    <div class="topic-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progressPercent}%"></div>
+                        </div>
+                        <div class="progress-text">
+                            ${progress.completed ? 'Completed' : 'Not Started'}
+                        </div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        function startQuiz(topicKey) {
+            currentTopic = topicKey;
+            userAnswers = {};
+            quizStartTime = Date.now();
+            quizSubmitted = false;
+            
+            const topic = quizData[topicKey];
+            document.getElementById('quizTitle').textContent = topic.title;
+            
+            renderQuestions();
+            
+            document.getElementById('mainView').style.display = 'none';
+            document.getElementById('quizView').style.display = 'block';
+            document.getElementById('resultsView').style.display = 'none';
+            document.getElementById('submitBtn').disabled = false;
+            
+            startTimer();
+            window.scrollTo(0, 0);
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            const questions = quizData[currentTopic].questions;
+            
+            container.innerHTML = questions.map((q, index) => `
+                <div class="question-card" id="question-${index}">
+                    <div class="question-header">
+                        <span class="question-number">Question ${index + 1}</span>
+                        <span class="question-type">${q.type.toUpperCase()}</span>
+                    </div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">
+                        ${q.options.map((option, optIndex) => `
+                            <div class="option" onclick="selectOption(${index}, ${optIndex})">
+                                ${String.fromCharCode(65 + optIndex)}. ${option}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="rationale" id="rationale-${index}">
+                        <div class="rationale-title">Explanation:</div>
+                        <div class="rationale-text">${q.rationale}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectOption(questionIndex, optionIndex) {
+            if (quizSubmitted) return;
+            
+            userAnswers[questionIndex] = optionIndex;
+            
+            const questionCard = document.getElementById(`question-${questionIndex}`);
+            const options = questionCard.querySelectorAll('.option');
+            
+            options.forEach((opt, idx) => {
+                opt.classList.remove('selected');
+                if (idx === optionIndex) {
+                    opt.classList.add('selected');
+                }
+            });
+            
+            updateQuestionCounter();
+        }
+
+        function updateQuestionCounter() {
+            const answered = Object.keys(userAnswers).length;
+            const total = quizData[currentTopic].questions.length;
+            document.getElementById('questionCounter').textContent = 
+                `Answered: ${answered}/${total}`;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('timeElapsed').textContent = 
+                    `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function submitQuiz() {
+            const questions = quizData[currentTopic].questions;
+            
+            if (Object.keys(userAnswers).length < questions.length) {
+                if (!confirm('You have not answered all questions. Submit anyway?')) {
+                    return;
+                }
+            }
+            
+            quizSubmitted = true;
+            document.getElementById('submitBtn').disabled = true;
+            clearInterval(timerInterval);
+            
+            // Show correct/wrong answers and rationales
+            questions.forEach((q, index) => {
+                const questionCard = document.getElementById(`question-${index}`);
+                const options = questionCard.querySelectorAll('.option');
+                const rationale = document.getElementById(`rationale-${index}`);
+                
+                options.forEach((opt, idx) => {
+                    opt.classList.add('disabled');
+                    if (idx === q.correct) {
+                        opt.classList.add('correct');
+                    } else if (idx === userAnswers[index] && idx !== q.correct) {
+                        opt.classList.add('wrong');
+                    }
+                });
+                
+                rationale.classList.add('show');
+            });
+            
+            // Scroll to top to see first question
+            document.getElementById('quizView').scrollIntoView({ behavior: 'smooth' });
+            
+            // Show results button
+            setTimeout(() => {
+                if (confirm('Review complete! Would you like to see your summary results?')) {
+                    showResults();
+                }
+            }, 1000);
+        }
+
+        function showResults() {
+            const questions = quizData[currentTopic].questions;
+            let correct = 0;
+            let knowledgeCorrect = 0, knowledgeTotal = 0;
+            let understandingCorrect = 0, understandingTotal = 0;
+            let situationalCorrect = 0, situationalTotal = 0;
+            
+            const reviewItems = [];
+            
+            questions.forEach((q, index) => {
+                const isCorrect = userAnswers[index] === q.correct;
+                if (isCorrect) {
+                    correct++;
+                    if (q.type === 'knowledge') knowledgeCorrect++;
+                    else if (q.type === 'understanding') understandingCorrect++;
+                    else if (q.type === 'situational') situationalCorrect++;
+                }
+                
+                if (q.type === 'knowledge') knowledgeTotal++;
+                else if (q.type === 'understanding') understandingTotal++;
+                else if (q.type === 'situational') situationalTotal++;
+                
+                // Create review item
+                reviewItems.push({
+                    number: index + 1,
+                    question: q.question,
+                    correct: isCorrect,
+                    userAnswer: q.options[userAnswers[index]] || 'Not answered',
+                    correctAnswer: q.options[q.correct],
+                    rationale: q.rationale,
+                    type: q.type
+                });
+            });
+            
+            const score = Math.round((correct / questions.length) * 100);
+            
+            // Update progress
+            if (!progressData[currentTopic]) {
+                progressData[currentTopic] = { completed: false, score: 0, attempts: 0 };
+            }
+            progressData[currentTopic].attempts++;
+            progressData[currentTopic].completed = true;
+            if (score > progressData[currentTopic].score) {
+                progressData[currentTopic].score = score;
+            }
+            localStorage.setItem('itsmProgress', JSON.stringify(progressData));
+            
+            // Display results
+            document.getElementById('finalScore').textContent = score + '%';
+            document.getElementById('knowledgeScore').textContent = 
+                `${knowledgeCorrect}/${knowledgeTotal}`;
+            document.getElementById('understandingScore').textContent = 
+                `${understandingCorrect}/${understandingTotal}`;
+            document.getElementById('situationalScore').textContent = 
+                `${situationalCorrect}/${situationalTotal}`;
+            
+            let message = '';
+            if (score >= 90) message = '🎉 Outstanding! You have mastered this topic!';
+            else if (score >= 80) message = '👏 Great job! You have a strong understanding.';
+            else if (score >= 70) message = '✓ Good work! Review the areas you missed.';
+            else if (score >= 60) message = '📖 Fair attempt. More study is recommended.';
+            else message = '💪 Keep practicing! Review the material and try again.';
+            
+            document.getElementById('scoreMessage').textContent = message;
+            
+            createResultsChart(knowledgeCorrect, knowledgeTotal, 
+                             understandingCorrect, understandingTotal,
+                             situationalCorrect, situationalTotal);
+            
+            createReviewSection(reviewItems);
+            
+            document.getElementById('mainView').style.display = 'none';
+            document.getElementById('quizView').style.display = 'none';
+            document.getElementById('resultsView').style.display = 'block';
+            
+            window.scrollTo(0, 0);
+        }
+
+        function createReviewSection(reviewItems) {
+            const reviewSection = document.getElementById('reviewSection');
+            
+            const wrongItems = reviewItems.filter(item => !item.correct);
+            
+            if (wrongItems.length === 0) {
+                reviewSection.innerHTML = `
+                    <div class="review-title">Perfect Score! 🎉</div>
+                    <p style="color: #666;">You answered all questions correctly!</p>
+                `;
+                return;
+            }
+            
+            reviewSection.innerHTML = `
+                <div class="review-title">Review: Questions You Missed (${wrongItems.length})</div>
+                ${wrongItems.map(item => `
+                    <div class="review-item">
+                        <div class="review-question">
+                            <strong>Question ${item.number}:</strong> ${item.question}
+                        </div>
+                        <div class="review-answer review-wrong">
+                            ✗ Your Answer: ${item.userAnswer}
+                        </div>
+                        <div class="review-answer review-correct">
+                            ✓ Correct Answer: ${item.correctAnswer}
+                        </div>
+                        <div style="margin-top: 10px; color: #555; font-size: 14px; line-height: 1.6;">
+                            <strong>Explanation:</strong> ${item.rationale}
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        function createResultsChart(k, kt, u, ut, s, st) {
+            const ctx = document.getElementById('resultsChart');
+            if (window.resultsChartInstance) {
+                window.resultsChartInstance.destroy();
+            }
+            
+            window.resultsChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Knowledge', 'Understanding', 'Situational'],
+                    datasets: [{
+                        data: [
+                            kt > 0 ? Math.round((k/kt)*100) : 0,
+                            ut > 0 ? Math.round((u/ut)*100) : 0,
+                            st > 0 ? Math.round((s/st)*100) : 0
+                        ],
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Performance by Question Type'
+                        }
+                    }
+                }
+            });
+        }
+
+        function retakeQuiz() {
+            startQuiz(currentTopic);
+        }
+
+        function showMainView() {
+            document.getElementById('mainView').style.display = 'block';
+            document.getElementById('quizView').style.display = 'none';
+            document.getElementById('resultsView').style.display = 'none';
+            
+            if (timerInterval) clearInterval(timerInterval);
+            
+            renderTopics();
+            updateDashboard();
+            window.scrollTo(0, 0);
+        }
+
+        function updateDashboard() {
+            const completed = Object.values(progressData).filter(p => p.completed).length;
+            const totalAttempts = Object.values(progressData).reduce((sum, p) => sum + p.attempts, 0);
+            const totalQuestions = Object.keys(quizData).reduce((sum, key) => {
+                return sum + quizData[key].questions.length;
+            }, 0);
+            const avgScore = completed > 0 
+                ? Math.round(Object.values(progressData).reduce((sum, p) => sum + p.score, 0) / completed)
+                : 0;
+            const overallProgress = Math.round((completed / 6) * 100);
+            
+            document.getElementById('topicsCompleted').textContent = `${completed}/6`;
+            document.getElementById('totalAnswered').textContent = totalAttempts > 0 ? 
+                totalAttempts * Math.floor(totalQuestions / 6) : 0;
+            document.getElementById('avgScore').textContent = avgScore + '%';
+            document.getElementById('overallProgress').textContent = overallProgress + '%';
+        }
+
+        // Initialize app
+        initializeApp();
+    </script>
+</body>
+</html>
